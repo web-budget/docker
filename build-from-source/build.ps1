@@ -10,34 +10,40 @@
 #
 # Uso: ./build-from-source/build.ps1 (ou: cd build-from-source; ./build.ps1)
 $ErrorActionPreference = 'Stop'
-$sourceDoAmbiente = [Environment]::GetEnvironmentVariable('WEBBUDGET_SOURCE')
-if ($sourceDoAmbiente -and (Test-Path $sourceDoAmbiente)) {
-    [Environment]::SetEnvironmentVariable('WEBBUDGET_SOURCE', (Resolve-Path $sourceDoAmbiente).Path)
-}
-Set-Location -Path $PSScriptRoot
 
-$envVars = @{}
-if (Test-Path .env) {
-    Get-Content .env | ForEach-Object {
-        if ($_ -match '^\s*([^#][^=]*)\s*=\s*(.*)\s*$') {
-            $envVars[$Matches[1].Trim()] = $Matches[2].Trim()
-        }
+function Read-EnvFile([string]$name) {
+    $file = Join-Path $PSScriptRoot '.env'
+    if (-not (Test-Path $file)) { return '' }
+    $value = ''
+    foreach ($line in Get-Content $file) {
+        if ($line -match "^\s*$([regex]::Escape($name))\s*=\s*(.*)$") { $value = $Matches[1] }
     }
+    $value = $value.Trim()
+    if ($value -match '^"([^"]*)"') { return $Matches[1] }
+    if ($value -match "^'([^']*)'") { return $Matches[1] }
+    return ($value -replace '\s+#.*$', '').Trim()
 }
 
 function Get-Setting([string]$name, [string]$default) {
     $fromEnv = [Environment]::GetEnvironmentVariable($name)
     if ($fromEnv) { return $fromEnv }
-    if ($envVars.ContainsKey($name) -and $envVars[$name]) { return $envVars[$name] }
+    $fromFile = Read-EnvFile $name
+    if ($fromFile) { return $fromFile }
     return $default
 }
 
 $serverTag = Get-Setting 'SERVER_IMAGE_TAG' 'latest'
 $clientTag = Get-Setting 'CLIENT_IMAGE_TAG' 'latest'
 $webPort   = Get-Setting 'WEB_PORT' '8080'
-$source    = Get-Setting 'WEBBUDGET_SOURCE' ''
 $ref       = Get-Setting 'WEBBUDGET_REF' ''
+$source    = Get-Setting 'WEBBUDGET_SOURCE' ''
 $monorepoUrl = 'https://github.com/web-budget/monorepo.git'
+
+if ($source) {
+    $sourceFromEnv = [Environment]::GetEnvironmentVariable('WEBBUDGET_SOURCE')
+    $base = if ($sourceFromEnv) { (Get-Location).Path } else { $PSScriptRoot }
+    if (-not [IO.Path]::IsPathRooted($source)) { $source = Join-Path $base $source }
+}
 
 $faltando = @()
 
@@ -59,10 +65,11 @@ else {
 }
 
 $javaBin = 'java'
-if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME 'bin/java*'))) {
-    $javaBin = Join-Path $env:JAVA_HOME 'bin/java'
+if ($env:JAVA_HOME) { $javaBin = Join-Path $env:JAVA_HOME 'bin/java' }
+if ($env:JAVA_HOME -and -not (Get-Command $javaBin -ErrorAction SilentlyContinue)) {
+    $faltando += "JAVA_HOME ($env:JAVA_HOME) não tem bin/java: aponte-o para um JDK 25 ou apague a variável."
 }
-if (-not (Get-Command $javaBin -ErrorAction SilentlyContinue)) {
+elseif (-not (Get-Command $javaBin -ErrorAction SilentlyContinue)) {
     $faltando += 'JDK não encontrado: instale um JDK 25 e deixe o java no PATH ou no JAVA_HOME.'
 }
 else {
@@ -109,14 +116,20 @@ else {
 Write-Host "==> Construindo a imagem do server (Gradle bootBuildImage) -> webbudget/server:$serverTag"
 Push-Location (Join-Path $codigo 'server')
 try {
+    $ErrorActionPreference = 'Continue'
     & .\gradlew.bat bootBuildImage "--imageName=webbudget/server:$serverTag"
-    if ($LASTEXITCODE -ne 0) { throw "gradle bootBuildImage falhou" }
+    $gradleOk = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = 'Stop'
+    if (-not $gradleOk) { throw "gradle bootBuildImage falhou" }
 }
 finally { Pop-Location }
 
 Write-Host "==> Construindo a imagem do client (docker build) -> webbudget/client:$clientTag"
+$ErrorActionPreference = 'Continue'
 docker build -t "webbudget/client:$clientTag" --build-arg "VITE_APP_VERSION=$versao" (Join-Path $codigo 'client')
-if ($LASTEXITCODE -ne 0) { throw "docker build falhou" }
+$dockerOk = ($LASTEXITCODE -eq 0)
+$ErrorActionPreference = 'Stop'
+if (-not $dockerOk) { throw "docker build falhou" }
 
 Write-Host ""
 Write-Host "Pronto. Imagens:"

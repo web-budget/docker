@@ -33,7 +33,7 @@ Para rodar a `main` ainda não lançada, ou uma tag sem imagem publicada, constr
    ./build-from-source/build.sh
    ```
 
-   No PowerShell, use `./build-from-source/build.ps1`.
+   No PowerShell, use `./build-from-source/build.ps1` (se a política de execução do Windows PowerShell bloquear o script, rode `powershell -ExecutionPolicy Bypass -File ./build-from-source/build.ps1`).
 3. Suba a instalação a partir da pasta `build-from-source/`:
 
    ```shell
@@ -44,7 +44,9 @@ Para rodar a `main` ainda não lançada, ou uma tag sem imagem publicada, constr
 Duas variáveis, no `.env` da pasta ou no ambiente, escolhem o código:
 
 - `WEBBUDGET_REF`: branch ou tag do monorepo a baixar (`main` por padrão, ou `v4.0.0-rc1`, por exemplo). O script baixa o monorepo em `build-from-source/.source/`, apagando o download anterior, e o nome vira a versão mostrada no menu lateral.
-- `WEBBUDGET_SOURCE`: caminho de um clone local do monorepo. Com ele, nada é baixado e o código vai como está, com as suas mudanças locais.
+- `WEBBUDGET_SOURCE`: caminho de um clone local do monorepo. Com ele, nada é baixado e o código vai como está, com as suas mudanças locais. Um caminho relativo, quando vem do ambiente, vale a partir de onde você roda o script; quando vem do `.env`, vale a partir de `build-from-source/`.
+
+O `compose.yaml` desta pasta usa os mesmos nomes de projeto, de containers e de volume do `compose.yaml` da raiz. Não suba os dois ao mesmo tempo no mesmo Docker: o segundo troca os containers do primeiro e passa a usar o mesmo banco.
 
 ## Backup
 
