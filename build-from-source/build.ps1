@@ -10,6 +10,10 @@
 #
 # Uso: ./build-from-source/build.ps1 (ou: cd build-from-source; ./build.ps1)
 $ErrorActionPreference = 'Stop'
+$sourceDoAmbiente = [Environment]::GetEnvironmentVariable('WEBBUDGET_SOURCE')
+if ($sourceDoAmbiente -and (Test-Path $sourceDoAmbiente)) {
+    [Environment]::SetEnvironmentVariable('WEBBUDGET_SOURCE', (Resolve-Path $sourceDoAmbiente).Path)
+}
 Set-Location -Path $PSScriptRoot
 
 $envVars = @{}

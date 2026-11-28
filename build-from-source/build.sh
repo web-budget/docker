@@ -12,14 +12,17 @@
 # Uso: ./build-from-source/build.sh (ou: cd build-from-source && ./build.sh)
 set -euo pipefail
 
-cd "$(dirname "$0")"
-
 ambiente=()
 for var in WEBBUDGET_REF WEBBUDGET_SOURCE SERVER_IMAGE_TAG CLIENT_IMAGE_TAG; do
     if [ -n "${!var:-}" ]; then
         ambiente+=("$var=${!var}")
     fi
 done
+if [ -n "${WEBBUDGET_SOURCE:-}" ] && [ -d "$WEBBUDGET_SOURCE" ]; then
+    ambiente+=("WEBBUDGET_SOURCE=$(cd "$WEBBUDGET_SOURCE" && pwd)")
+fi
+
+cd "$(dirname "$0")"
 
 if [ -f .env ]; then
     set -a
