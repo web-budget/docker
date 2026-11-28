@@ -12,32 +12,43 @@
 # Uso: ./build-from-source/build.sh (ou: cd build-from-source && ./build.sh)
 set -euo pipefail
 
-ambiente=()
-for var in WEBBUDGET_REF WEBBUDGET_SOURCE SERVER_IMAGE_TAG CLIENT_IMAGE_TAG; do
-    if [ -n "${!var:-}" ]; then
-        ambiente+=("$var=${!var}")
-    fi
-done
 if [ -n "${WEBBUDGET_SOURCE:-}" ] && [ -d "$WEBBUDGET_SOURCE" ]; then
-    ambiente+=("WEBBUDGET_SOURCE=$(cd "$WEBBUDGET_SOURCE" && pwd)")
+    WEBBUDGET_SOURCE="$(cd "$WEBBUDGET_SOURCE" && pwd)"
 fi
 
 cd "$(dirname "$0")"
 
-if [ -f .env ]; then
-    set -a
-    # shellcheck disable=SC1091
-    . ./.env
-    set +a
-fi
+ler_env() {
+    [ -f .env ] || return 0
+    local valor
+    valor="$(sed -n -e 's/\r$//' -e "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" .env | tail -n 1)"
+    case "$valor" in
+        \"*) valor="${valor#\"}"; valor="${valor%%\"*}" ;;
+        \'*) valor="${valor#\'}"; valor="${valor%%\'*}" ;;
+        *) valor="${valor%%[[:space:]]#*}"; valor="${valor%"${valor##*[![:space:]]}"}" ;;
+    esac
+    printf '%s' "$valor"
+}
 
-for par in ${ambiente[@]+"${ambiente[@]}"}; do
-    export "$par"
-done
+definir() {
+    local valor
+    if [ -z "${!1:-}" ]; then
+        valor="$(ler_env "$1")"
+        printf -v "$1" '%s' "$valor"
+    fi
+}
+
+definir SERVER_IMAGE_TAG
+definir CLIENT_IMAGE_TAG
+definir WEBBUDGET_REF
+definir WEBBUDGET_SOURCE
+definir WEB_PORT
 
 SERVER_IMAGE_TAG="${SERVER_IMAGE_TAG:-latest}"
 CLIENT_IMAGE_TAG="${CLIENT_IMAGE_TAG:-latest}"
+WEBBUDGET_REF="${WEBBUDGET_REF:-}"
 WEBBUDGET_SOURCE="${WEBBUDGET_SOURCE:-}"
+WEB_PORT="${WEB_PORT:-8080}"
 MONOREPO_URL="https://github.com/web-budget/monorepo.git"
 
 faltando=()
@@ -53,10 +64,12 @@ elif ! docker info >/dev/null 2>&1; then
 fi
 
 java_bin="java"
-if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+if [ -n "${JAVA_HOME:-}" ]; then
     java_bin="$JAVA_HOME/bin/java"
 fi
-if ! command -v "$java_bin" >/dev/null 2>&1; then
+if [ -n "${JAVA_HOME:-}" ] && ! command -v "$java_bin" >/dev/null 2>&1; then
+    faltando+=("JAVA_HOME ($JAVA_HOME) não tem bin/java: aponte-o para um JDK 25 ou apague a variável.")
+elif ! command -v "$java_bin" >/dev/null 2>&1; then
     faltando+=("JDK não encontrado: instale um JDK 25 e deixe o java no PATH ou no JAVA_HOME.")
 else
     java_major="$("$java_bin" -version 2>&1 | awk -F'"' '/version/ {print $2; exit}' | cut -d. -f1)"
@@ -103,4 +116,4 @@ echo "Pronto. Imagens:"
 echo "  webbudget/server:${SERVER_IMAGE_TAG}"
 echo "  webbudget/client:${CLIENT_IMAGE_TAG}"
 echo
-echo "Próximo passo: docker compose up -d   (a partir desta pasta, build-from-source/)"
+echo "Próximo passo: docker compose up -d   (a partir desta pasta, build-from-source/; depois abra http://localhost:${WEB_PORT})"
