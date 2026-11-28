@@ -16,7 +16,7 @@ A versão 3 continua disponível na tag [`v3`](https://github.com/web-budget/doc
 
 4. Abra `http://localhost:8080`.
 
-O servidor de e-mail é configurado na tela Configurações → E-mail, depois do primeiro acesso do administrador. A senha do SMTP só pode ser salva com a `MAIL_ENCRYPTION_KEY` definida no `.env`, e perder ou trocar a chave obriga a digitá-la de novo.
+O servidor de e-mail é configurado na tela Configurações → E-mail, depois do primeiro acesso do administrador. A senha do SMTP só pode ser salva com a `MAIL_ENCRYPTION_KEY` definida no `.env`, e perder ou trocar a chave obriga a digitar a senha do SMTP de novo na tela.
 
 O usuário inicial é `admin@webbudget.com.br`. No primeiro acesso, a senha é a de `ADMIN_DEFAULT_PASSWORD`, quando definida no `.env`; sem ela, o server gera uma senha aleatória e a escreve só no log:
 
