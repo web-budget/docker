@@ -2,8 +2,6 @@
 
 Instalação do [webBudget](https://github.com/web-budget/monorepo) v4 com Docker: o `compose.yaml` sobe o Postgres, o server e o client a partir das imagens publicadas no `ghcr.io` (`ghcr.io/web-budget/server` e `ghcr.io/web-budget/client`), e os scripts de backup gravam o banco em arquivos `.sql`.
 
-A versão 3 continua disponível na tag [`v3`](https://github.com/web-budget/docker/tree/v3).
-
 ## Instalação
 
 1. Copie o `example.env` para `.env` e ajuste o que precisar. Para guardar a senha do servidor de e-mail, gere a `MAIL_ENCRYPTION_KEY` (o comando está no `example.env`).
