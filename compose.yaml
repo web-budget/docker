@@ -38,12 +38,7 @@ services:
       GOOGLE_AUTH_ENABLED: ${GOOGLE_AUTH_ENABLED:-false}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      MAIL_HOST: ${MAIL_HOST:-localhost}
-      MAIL_PORT: ${MAIL_PORT:-1025}
-      MAIL_USER: ${MAIL_USER:-maildev}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-maildev}
-      MAIL_DEFAULT_FROM_ADDRESS: ${MAIL_DEFAULT_FROM_ADDRESS:-noreply@webbudget.com.br}
-      MAIL_REPLY_TO_ADDRESS: ${MAIL_REPLY_TO_ADDRESS:-noreply@webbudget.com.br}
+      MAIL_ENCRYPTION_KEY: ${MAIL_ENCRYPTION_KEY:-}
       MAIL_TIME_ZONE: ${MAIL_TIME_ZONE:-America/Sao_Paulo}
     depends_on:
       postgres:
