@@ -1,92 +1,72 @@
 # webBudget docker
 
-Here you will find the files to build your own image of webBudget and run it inside a docker environment.
+Instalação do [webBudget](https://github.com/web-budget/monorepo) v4 com Docker: o `compose.yaml` sobe o Postgres, o server e o client a partir das imagens publicadas no `ghcr.io` (`ghcr.io/web-budget/server` e `ghcr.io/web-budget/client`), e os scripts de backup gravam o banco em arquivos `.sql`.
 
-## Complex way: build from scratch
+A versão 3 continua disponível na tag [`v3`](https://github.com/web-budget/docker/tree/v3).
 
-As you noticed, there's two folders here, one to build the backend and another for the frontend image, both have
-the required files for each application inside its folder.
+## Instalação
 
-Build process will download from github the latest version of the application (from main branch) and build it. 
+1. Copie o `example.env` para `.env` e ajuste o que precisar. Para guardar a senha do servidor de e-mail, gere a `MAIL_ENCRYPTION_KEY` (o comando está no `example.env`).
+2. Em `WEBBUDGET_VERSION`, informe a tag de uma release (`v4.0.0-rc1`, por exemplo). A tag `latest` só existe a partir do `v4.0.0`.
+3. Suba a instalação:
 
-After building, it will create the image, the one that you actually run with only the required ecosystem to serve the 
-applications.
+   ```shell
+   docker compose up -d
+   ```
 
-### Building backend
+4. Abra `http://localhost:8080`.
 
-Inside the backend folder from this project, runs:
+O servidor de e-mail é configurado na tela Configurações → E-mail, depois do primeiro acesso do administrador. A senha do SMTP só pode ser salva com a `MAIL_ENCRYPTION_KEY` definida no `.env`, e perder ou trocar a chave obriga a digitar a senha do SMTP de novo na tela.
 
-`docker build --build-arg JAVA_VERSION=17 -t arthurgregorio/webbudget-backend:latest .`
-
-Before running the docker image you should get the information to pass as environment variables:
-
-- **DATABASE_URL** database connection URL, default _localhost:5433_
-- **DATABASE_NAME** database name, default _webbudget_ 
-- **DATABASE_USER** database user, default _sa_webbudget_
-- **DATABASE_PASSWORD** database user password, default _sa_webbudget_
-
-> If you don't have a local instance of Postgres running, you can do it using docker:
-> `docker run --name wb-database -e POSTGRES_USER=sa_webbudget -e POSTGRES_PASSWORD=sa_webbudget -e POSTGRES_DB=webbudget -p 5432:5432 postgres`
- 
-- **MAIL_HOST** the host for the e-mail service, **required**, no defaults
-- **MAIL_USER** the user for the e-mail service, **required**, no defaults
-- **MAIL_PASSWORD** the password for the e-mail service, **required**, no defaults
-- **MAIL_PORT** e-mail service port for connection, default _587_
-- **MAIL_DEFAULT_FROM_ADDRESS** default from e-mail address, default _noreply@webbudget.com.br_
-- **MAIL_REPLY_TO_ADDRESS** reply e-mail address, default _noreply@webbudget.com.br_
-
-> For a mocked e-mail service I would recommend the use of [MailTrap](https://mailtrap.io/)
-
-- **APPLICATION_JWT_TIMEOUT** timeout, in seconds, for authentication JWT token expiration, default _2400_
-- **APPLICATION_PORT** used to specify the port that the application should listen to incoming connections, default _8085_
-
-Run the application using the command bellow, remember to put the required environment variables for your setup:
+O usuário inicial é `admin@webbudget.com.br`. No primeiro acesso, a senha é a de `ADMIN_DEFAULT_PASSWORD`, quando definida no `.env`; sem ela, o server gera uma senha aleatória e a escreve só no log:
 
 ```shell
-docker run --rm --name wb-backend -it \ 
-    -e MAIL_HOST=my.email.host.com \ 
-    -e MAIL_USER=the-user \ 
-    -e MAIL_PASSWORD=the-password \
-    -p 8085:8085 arthurgregorio/webbudget-backend:latest 
+docker logs webbudget-server
 ```
 
-### Building frontend
+## Compilar do código
 
-Inside the frontend folder of this project, runs:
+Para rodar a `main` ainda não lançada, ou uma tag sem imagem publicada, construa as imagens a partir do código do monorepo. Os pré-requisitos são o Git, o Docker ligado (o build do server gera o jOOQ num Postgres do Testcontainers) e um JDK 25 para o Gradle wrapper. Sem algum deles, o script para no começo dizendo o que falta.
 
-`docker build -t arthurgregorio/webbudget-frontend:latest .`
+1. Copie o `build-from-source/example.env` para `build-from-source/.env` se quiser mudar algo (as variáveis abaixo, as portas ou a `MAIL_ENCRYPTION_KEY`).
+2. Construa as imagens `webbudget/server` e `webbudget/client`:
 
-Available environment variables:
+   ```shell
+   ./build-from-source/build.sh
+   ```
 
-- **API_URL** set the backend API to connect, this should point the the backend service, is required and defaults to _localhost:8085_ 
+   No PowerShell, use `./build-from-source/build.ps1` (se a política de execução do Windows PowerShell bloquear o script, rode `powershell -ExecutionPolicy Bypass -File ./build-from-source/build.ps1`).
+3. Suba a instalação a partir da pasta `build-from-source/`:
 
-And to run: 
+   ```shell
+   cd build-from-source
+   docker compose up -d
+   ```
+
+Duas variáveis, no `.env` da pasta ou no ambiente, escolhem o código:
+
+- `WEBBUDGET_REF`: branch ou tag do monorepo a baixar (`main` por padrão, ou `v4.0.0-rc1`, por exemplo). O script baixa o monorepo em `build-from-source/.source/`, apagando o download anterior, e o nome vira a versão mostrada no menu lateral.
+- `WEBBUDGET_SOURCE`: caminho de um clone local do monorepo. Com ele, nada é baixado e o código vai como está, com as suas mudanças locais. Um caminho relativo, quando vem do ambiente, vale a partir de onde você roda o script; quando vem do `.env`, vale a partir de `build-from-source/`.
+
+O `compose.yaml` desta pasta usa os mesmos nomes de projeto, de containers e de volume do `compose.yaml` da raiz. Não suba os dois ao mesmo tempo no mesmo Docker: o segundo troca os containers do primeiro e passa a usar o mesmo banco.
+
+## Backup
 
 ```shell
-docker run --name wb-frontend -it \
-    -e API_URL=http://127.0.0.1:8085 \
-    -p 8080:80 arthurgregorio/webbudget-frontend:latest
+./backup.sh
+./backup.sh --full
 ```
 
-Usually if you are running both projects, point the API_URL to the docker gateway should be enough.
+O padrão grava só os dados, e o `--full` grava também o schema. Os arquivos saem em `backups/`. No PowerShell, use `./backup.ps1` com os mesmos parâmetros.
 
-## Using docker compose
+## Dados de exemplo
 
-There's always an easy way! Using docker compose you can avoid doing those steps above and go straight to the point 
-where you can run the application with a pra configured environment. To do it, in the root folder of the project, runs:
+Os scripts de `sample-data/` do monorepo carregam um cadastro inicial (centros de custo e classificações) e rodam contra esta instalação, porque o container do Postgres se chama `webbudget-postgres`. Veja a página [Sample data](https://github.com/web-budget/monorepo/wiki/Sample-data) da wiki.
 
-> First, before running the command bellow, configure inside the file the environment variables for the e-mail service
+## Documentação
 
-`docker compose -p webbudget up`
+A documentação completa fica na wiki do monorepo, na página [Instalação com Docker](https://github.com/web-budget/monorepo/wiki/Instalacao-com-Docker).
 
-It will download the images from docker hub and you just need to change inside the file the environment vars you want to
-set.
+## Licença
 
-## Accessing the application
-
-After deploying the docker image using any of the approaches above you will be able to open your browser and type 
-`http://localhost:8080/` (if you choose 8080 for the frontend, if not, change the port here) to access the application. 
-
-Default username is `admin@webbudget.com.br` with password `admin`. Enjoy!
-
-Found any bug or has suggestions? Feel free to add a ticket to any of the repositories for the project.
+Veja o arquivo [LICENSE](LICENSE).
