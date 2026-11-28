@@ -3,3 +3,6 @@
 
 # Database backups
 backups/
+
+# Código baixado pelos scripts de build-from-source/
+build-from-source/.source/
