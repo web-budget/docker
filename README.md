@@ -22,6 +22,30 @@ O usuário inicial é `admin@webbudget.com.br`. No primeiro acesso, a senha é a
 docker logs webbudget-server
 ```
 
+## Compilar do código
+
+Para rodar a `main` ainda não lançada, ou uma tag sem imagem publicada, construa as imagens a partir do código do monorepo. Os pré-requisitos são o Git, o Docker ligado (o build do server gera o jOOQ num Postgres do Testcontainers) e um JDK 25 para o Gradle wrapper. Sem algum deles, o script para no começo dizendo o que falta.
+
+1. Copie o `build-from-source/example.env` para `build-from-source/.env` se quiser mudar algo (as variáveis abaixo, as portas ou os dados do SMTP).
+2. Construa as imagens `webbudget/server` e `webbudget/client`:
+
+   ```shell
+   ./build-from-source/build.sh
+   ```
+
+   No PowerShell, use `./build-from-source/build.ps1`.
+3. Suba a instalação a partir da pasta `build-from-source/`:
+
+   ```shell
+   cd build-from-source
+   docker compose up -d
+   ```
+
+Duas variáveis, no `.env` da pasta ou no ambiente, escolhem o código:
+
+- `WEBBUDGET_REF`: branch ou tag do monorepo a baixar (`main` por padrão, ou `v4.0.0-rc1`, por exemplo). O script baixa o monorepo em `build-from-source/.source/`, apagando o download anterior, e o nome vira a versão mostrada no menu lateral.
+- `WEBBUDGET_SOURCE`: caminho de um clone local do monorepo. Com ele, nada é baixado e o código vai como está, com as suas mudanças locais.
+
 ## Backup
 
 ```shell
