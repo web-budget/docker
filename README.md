@@ -6,7 +6,7 @@ A versão 3 continua disponível na tag [`v3`](https://github.com/web-budget/doc
 
 ## Instalação
 
-1. Copie o `example.env` para `.env` e ajuste o que precisar (os dados do SMTP, por exemplo).
+1. Copie o `example.env` para `.env` e ajuste o que precisar. Para guardar a senha do servidor de e-mail, gere a `MAIL_ENCRYPTION_KEY` (o comando está no `example.env`).
 2. Em `WEBBUDGET_VERSION`, informe a tag de uma release (`v4.0.0-rc1`, por exemplo). A tag `latest` só existe a partir do `v4.0.0`.
 3. Suba a instalação:
 
@@ -15,6 +15,8 @@ A versão 3 continua disponível na tag [`v3`](https://github.com/web-budget/doc
    ```
 
 4. Abra `http://localhost:8080`.
+
+O servidor de e-mail é configurado na tela Configurações → E-mail, depois do primeiro acesso do administrador. A senha do SMTP só pode ser salva com a `MAIL_ENCRYPTION_KEY` definida no `.env`, e perder ou trocar a chave obriga a digitar a senha do SMTP de novo na tela.
 
 O usuário inicial é `admin@webbudget.com.br`. No primeiro acesso, a senha é a de `ADMIN_DEFAULT_PASSWORD`, quando definida no `.env`; sem ela, o server gera uma senha aleatória e a escreve só no log:
 
@@ -26,7 +28,7 @@ docker logs webbudget-server
 
 Para rodar a `main` ainda não lançada, ou uma tag sem imagem publicada, construa as imagens a partir do código do monorepo. Os pré-requisitos são o Git, o Docker ligado (o build do server gera o jOOQ num Postgres do Testcontainers) e um JDK 25 para o Gradle wrapper. Sem algum deles, o script para no começo dizendo o que falta.
 
-1. Copie o `build-from-source/example.env` para `build-from-source/.env` se quiser mudar algo (as variáveis abaixo, as portas ou os dados do SMTP).
+1. Copie o `build-from-source/example.env` para `build-from-source/.env` se quiser mudar algo (as variáveis abaixo, as portas ou a `MAIL_ENCRYPTION_KEY`).
 2. Construa as imagens `webbudget/server` e `webbudget/client`:
 
    ```shell
