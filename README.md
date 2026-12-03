@@ -5,7 +5,7 @@ Instalação do [webBudget](https://github.com/web-budget/monorepo) v4 com Docke
 ## Instalação
 
 1. Copie o `example.env` para `.env` e ajuste o que precisar. Para guardar a senha do servidor de e-mail, gere a `MAIL_ENCRYPTION_KEY` (o comando está no `example.env`).
-2. Em `WEBBUDGET_VERSION`, informe a tag de uma release (`v4.0.0-rc1`, por exemplo). A tag `latest` só existe a partir do `v4.0.0`.
+2. Em `WEBBUDGET_VERSION`, informe a tag de uma release (`v4.0.0`, por exemplo). A `latest` aponta para a última versão lançada, mas fixar a tag é o recomendado: a atualização fica sob o seu controle, com um backup antes.
 3. Suba a instalação:
 
    ```shell
@@ -24,7 +24,7 @@ docker logs webbudget-server
 
 ## Compilar do código
 
-Para rodar a `main` ainda não lançada, ou uma tag sem imagem publicada, construa as imagens a partir do código do monorepo. Os pré-requisitos são o Git, o Docker ligado (o build do server gera o jOOQ num Postgres do Testcontainers) e um JDK 25 para o Gradle wrapper. Sem algum deles, o script para no começo dizendo o que falta.
+Para rodar a `main` ainda não lançada, ou uma versão com as suas alterações, construa as imagens a partir do código do monorepo. Os pré-requisitos são o Git, o Docker ligado (o build do server gera o jOOQ num Postgres do Testcontainers) e um JDK 25 para o Gradle wrapper. Sem algum deles, o script para no começo dizendo o que falta.
 
 1. Copie o `build-from-source/example.env` para `build-from-source/.env` se quiser mudar algo (as variáveis abaixo, as portas ou a `MAIL_ENCRYPTION_KEY`).
 2. Construa as imagens `webbudget/server` e `webbudget/client`:
@@ -43,7 +43,7 @@ Para rodar a `main` ainda não lançada, ou uma tag sem imagem publicada, constr
 
 Duas variáveis, no `.env` da pasta ou no ambiente, escolhem o código:
 
-- `WEBBUDGET_REF`: branch ou tag do monorepo a baixar (`main` por padrão, ou `v4.0.0-rc1`, por exemplo). O script baixa o monorepo em `build-from-source/.source/`, apagando o download anterior, e o nome vira a versão mostrada no menu lateral.
+- `WEBBUDGET_REF`: branch ou tag do monorepo a baixar (`main` por padrão, ou `v4.0.0`, por exemplo). O script baixa o monorepo em `build-from-source/.source/`, apagando o download anterior, e o nome vira a versão mostrada no menu lateral.
 - `WEBBUDGET_SOURCE`: caminho de um clone local do monorepo. Com ele, nada é baixado e o código vai como está, com as suas mudanças locais. Um caminho relativo, quando vem do ambiente, vale a partir de onde você roda o script; quando vem do `.env`, vale a partir de `build-from-source/`.
 
 O `compose.yaml` desta pasta usa os mesmos nomes de projeto, de containers e de volume do `compose.yaml` da raiz. Não suba os dois ao mesmo tempo no mesmo Docker: o segundo troca os containers do primeiro e passa a usar o mesmo banco.
